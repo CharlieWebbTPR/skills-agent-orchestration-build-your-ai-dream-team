@@ -1,0 +1,32 @@
+{
+  "projects": [
+    {
+      "name": "Contributor Hub",
+      "owner": "Maya Chen",
+      "status": "Active",
+      "recentActivity": "Shipped the redesigned onboarding checklist and updated contributor documentation.",
+      "priority": "High"
+    },
+    {
+      "name": "Learning Paths",
+      "owner": "Jordan Patel",
+      "status": "At Risk",
+      "recentActivity": "Course authoring is awaiting final accessibility review before the beta release.",
+      "priority": "Medium"
+    },
+    {
+      "name": "Community Signals",
+      "owner": "Alex Rivera",
+      "status": "Blocked",
+      "recentActivity": "Waiting for event-stream credentials so the new feedback dashboard can be tested.",
+      "priority": "High"
+    },
+    {
+      "name": "Mentorship Match",
+      "owner": "Sam Okafor",
+      "status": "Complete",
+      "recentActivity": "Completed pilot matching, post-program survey, and facilitator handoff.",
+      "priority": "Low"
+    }
+  ]
+}

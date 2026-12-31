@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="dashboard" aria-labelledby="dashboard-title">
+      <header class="dashboard__header">
+        <p class="dashboard__eyebrow">Team overview</p>
+        <h1 class="dashboard__title" id="dashboard-title">Project Pulse</h1>
+        <p class="dashboard__description">
+          A live view of active work, ownership, and recent progress across the team.
+        </p>
+        <div class="dashboard__meta" id="project-meta" aria-live="polite"></div>
+      </header>
+
+      <div
+        class="dashboard__message"
+        id="loading-state"
+        role="status"
+        aria-live="polite"
+      >
+        Loading project data…
+      </div>
+      <div
+        class="dashboard__message dashboard__message--error"
+        id="error-state"
+        role="alert"
+        hidden
+      ></div>
+      <section class="project-grid" id="project-grid" aria-label="Projects"></section>
+    </main>
+
+    <script>
+      const projectGrid = document.querySelector("#project-grid");
+      const loadingState = document.querySelector("#loading-state");
+      const errorState = document.querySelector("#error-state");
+      const projectMeta = document.querySelector("#project-meta");
+
+      function text(value, fallback = "Not provided") {
+        return typeof value === "string" && value.trim() ? value.trim() : fallback;
+      }
+
+      function slug(value) {
+        return text(value, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+      }
+
+      function showError(message) {
+        loadingState.hidden = true;
+        projectGrid.hidden = true;
+        projectMeta.textContent = "";
+        errorState.textContent = message;
+        errorState.hidden = false;
+      }
+
+      function createBadge(className, modifier, label) {
+        const badge = document.createElement("span");
+        badge.className = `${className} ${modifier}`;
+        badge.textContent = label;
+        return badge;
+      }
+
+      function createDetail(label, value, owner = false) {
+        const detail = document.createElement("div");
+        detail.className = owner
+          ? "project-card__owner"
+          : "project-card__activity";
+
+        const detailLabel = document.createElement("span");
+        detailLabel.className = "project-card__label";
+        detailLabel.textContent = label;
+
+        const detailValue = document.createElement(owner ? "p" : "p");
+        detailValue.className = owner
+          ? "project-card__owner-name"
+          : "project-card__activity-text";
+        detailValue.textContent = value;
+
+        detail.append(detailLabel, detailValue);
+        return detail;
+      }
+
+      function createProjectCard(project) {
+        const card = document.createElement("article");
+        card.className = "project-card";
+
+        const name = text(project.name, "Unnamed project");
+        const owner = text(project.owner);
+        const status = text(project.status);
+        const recentActivity = text(project.recentActivity);
+        const priority = text(project.priority);
+
+        card.setAttribute("aria-labelledby", `project-${slug(name) || "unnamed"}`);
+
+        const header = document.createElement("header");
+        header.className = "project-card__header";
+
+        const title = document.createElement("h2");
+        title.className = "project-card__title";
+        title.id = `project-${slug(name) || "unnamed"}`;
+        title.textContent = name;
+
+        const statusBadge = createBadge(
+          "project-card__status",
+          `status--${slug(status)}`,
+          status
+        );
+        header.append(title, statusBadge);
+
+        const details = document.createElement("div");
+        details.className = "project-card__details";
+        details.append(
+          createDetail("Owner", owner, true),
+          createDetail("Recent activity", recentActivity)
+        );
+
+        const priorityBadge = createBadge(
+          "project-card__priority",
+          `priority--${slug(priority)}`,
+          `Priority: ${priority}`
+        );
+        details.append(priorityBadge);
+
+        card.append(header, details);
+        return card;
+      }
+
+      async function loadProjects() {
+        try {
+          const response = await fetch("./project-data.json", {
+            headers: { Accept: "application/json" }
+          });
+          if (!response.ok) {
+            throw new Error(`Project data could not be loaded (${response.status}).`);
+          }
+
+          let data;
+          try {
+            data = await response.json();
+          } catch {
+            throw new Error("Project data is not valid JSON.");
+          }
+
+          if (
+            !data ||
+            typeof data !== "object" ||
+            !Array.isArray(data.projects)
+          ) {
+            throw new Error(
+              "Project data is invalid: expected a top-level \"projects\" array."
+            );
+          }
+
+          const validProjects = data.projects.filter(
+            (project) => project && typeof project === "object"
+          );
+          if (validProjects.length === 0) {
+            if (data.projects.length === 0) {
+              throw new Error("Project data is valid, but no projects are available.");
+            }
+            throw new Error("Project data is invalid: projects must be objects.");
+          }
+
+          const fragment = document.createDocumentFragment();
+          validProjects.forEach((project) => fragment.append(createProjectCard(project)));
+          projectGrid.replaceChildren(fragment);
+
+          loadingState.hidden = true;
+          projectGrid.hidden = false;
+          projectMeta.textContent = `${validProjects.length} ${
+            validProjects.length === 1 ? "project" : "projects"
+          }`;
+        } catch (error) {
+          showError(
+            error instanceof Error
+              ? `Unable to show Project Pulse: ${error.message}`
+              : "Unable to show Project Pulse because the project data could not be loaded."
+          );
+        }
+      }
+
+      loadProjects();
+    </script>
+  </body>
+</html>
